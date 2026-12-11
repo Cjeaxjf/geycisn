@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Idle Game Store Tycoon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{background:#0c0c18;color:#eee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100%;overflow-x:hidden}
+body{padding-bottom:36px}
+.header{background:#141428;padding:10px 12px 8px;text-align:center;border-bottom:1px solid #252540;position:sticky;top:0;z-index:60}
+.header h1{font-size:1rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.money{font-size:1.5rem;font-weight:900;color:#fbbf24;margin-top:1px}
+.income{font-size:.72rem;color:#888}
+.wrap{max-width:440px;margin:0 auto;padding:8px 10px}
+.scene{background:#10102a;border-radius:14px;border:2px solid #2a2a50;overflow:hidden;margin-bottom:10px;position:relative}
+.scene-top{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#181832;font-size:.7rem;color:#999}
+.scene-top b{color:#a78bfa}
+.floor{position:relative;height:230px;background:linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),#141430;background-size:24px 24px;overflow:hidden}
+.station{position:absolute;border-radius:8px;border:2px solid rgba(255,255,255,.1);background:rgba(30,30,60,.7);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 2px;transition:border-color .3s,box-shadow .3s;z-index:4}
+.station.on{border-color:#7c3aed;box-shadow:0 0 14px rgba(124,58,237,.35)}
+.station .s-title{font-size:9px;font-weight:700;color:#c4b5fd;text-align:center;line-height:1.1}
+.station .s-lvl{font-size:8px;color:#a78bfa;margin-top:1px}
+.station .s-staff{font-size:15px;margin-top:2px;min-height:18px}
+.station .s-queue{display:flex;gap:1px;margin-top:2px;min-height:14px;justify-content:center}
+#st-console{left:6px;top:8px;width:78px;height:72px}
+#st-pc{left:92px;top:8px;width:78px;height:72px}
+#st-acc{left:178px;top:8px;width:78px;height:72px}
+#st-comp{right:6px;top:8px;width:78px;height:72px}
+#st-cash{left:50%;transform:translateX(-50%);bottom:8px;width:140px;height:58px;background:rgba(50,30,90,.75);border-color:#6d28d9}
+.cust{position:absolute;font-size:14px;z-index:5;transition:left .7s linear,top .7s linear;filter:drop-shadow(0 1px 1px #000);pointer-events:none}
+.coin{position:absolute;font-size:11px;color:#fbbf24;font-weight:800;pointer-events:none;animation:coinUp 1s ease-out forwards;z-index:10}
+@keyframes coinUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-28px)}}
+.tap{display:block;width:100%;height:78px;border:none;border-radius:14px;background:linear-gradient(160deg,#8b5cf6,#5b21b6);color:#fff;font-size:1.15rem;font-weight:900;box-shadow:0 5px 0 #3b0764,0 7px 14px rgba(91,33,182,.4);margin-bottom:10px;cursor:pointer;touch-action:manipulation}
+.tap:active{transform:translateY(3px);box-shadow:0 2px 0 #3b0764}
+.tap span{display:block;font-size:.7rem;font-weight:600;opacity:.9;margin-top:2px}
+.float{position:fixed;pointer-events:none;font-weight:900;color:#fbbf24;font-size:1.05rem;text-shadow:0 2px 4px #000;z-index:99;animation:up .7s ease-out forwards}
+@keyframes up{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-45px)}}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:9px}
+.stat{background:#16162e;border:1px solid #252545;border-radius:10px;padding:7px 4px;text-align:center}
+.stat .l{font-size:.6rem;color:#777}
+.stat .v{font-size:.9rem;font-weight:800}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tab{flex:1;padding:8px 2px;border:1px solid #252545;border-radius:9px;background:#16162e;color:#888;font-weight:700;font-size:.7rem;cursor:pointer}
+.tab.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.panel{display:none}.panel.on{display:block}
+.title{font-size:.8rem;font-weight:700;color:#999;margin-bottom:6px}
+.list{display:flex;flex-direction:column;gap:5px}
+.item{background:#16162e;border:1px solid #252545;border-radius:10px;padding:8px;display:flex;gap:8px;align-items:center}
+.item.ok{border-color:#8b5cf6}
+.item .ic{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.item .inf{flex:1;min-width:0}
+.item .n{font-weight:700;font-size:.8rem}
+.item .d{font-size:.62rem;color:#777;margin-top:1px}
+.item .lv{font-size:.6rem;color:#a78bfa;margin-top:1px}
+.buy{border:none;border-radius:8px;padding:6px 7px;font-weight:800;font-size:.7rem;min-width:60px;background:#2a2a48;color:#666;cursor:pointer}
+.buy.ok{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+.pres-box{background:#16162e;border:1px solid #252545;border-radius:10px;padding:10px;font-size:.75rem;color:#888;line-height:1.4;margin-bottom:6px}
+.pres-btn{width:100%;padding:10px;border:2px dashed #fbbf24;background:transparent;color:#fbbf24;border-radius:10px;font-weight:800;font-size:.8rem;cursor:pointer}
+.pres-btn:disabled{opacity:.35}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#22c55e;color:#111;padding:8px 14px;border-radius:20px;font-weight:800;font-size:.75rem;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🏪 Idle Game Store Tycoon</h1>
+  <div class="money" id="money">$0</div>
+  <div class="income" id="income">+$0/сек</div>
+</div>
+<div class="wrap">
+  <div class="scene">
+    <div class="scene-top"><span>Зал магазина</span><span>Уровень <b id="rep">1</b></span></div>
+    <div class="floor" id="floor">
+      <div class="station" id="st-console"><div class="s-title">🕹️ Консоли</div><div class="s-lvl" id="lv-console">Закрыто</div><div class="s-staff" id="sf-console"></div><div class="s-queue" id="q-console"></div></div>
+      <div class="station" id="st-pc"><div class="s-title">💻 ПК-игры</div><div class="s-lvl" id="lv-pc">Закрыто</div><div class="s-staff" id="sf-pc"></div><div class="s-queue" id="q-pc"></div></div>
+      <div class="station" id="st-acc"><div class="s-title">🎧 Периферия</div><div class="s-lvl" id="lv-acc">Закрыто</div><div class="s-staff" id="sf-acc"></div><div class="s-queue" id="q-acc"></div></div>
+      <div class="station" id="st-comp"><div class="s-title">🖥️ Сборки ПК</div><div class="s-lvl" id="lv-comp">Закрыто</div><div class="s-staff" id="sf-comp"></div><div class="s-queue" id="q-comp"></div></div>
+      <div class="station on" id="st-cash"><div class="s-title">💳 Касса</div><div class="s-lvl" id="lv-cash">Ур.1</div><div class="s-staff" id="sf-cash">🧑‍💻</div><div class="s-queue" id="q-cash"></div></div>
+    </div>
+  </div>
+  <button class="tap" id="tap" type="button">ОБСЛУЖИТЬ КЛИЕНТА<span id="tapInfo">+$1</span></button>
+  <div class="stats">
+    <div class="stat"><div class="l">Клиентов</div><div class="v" id="served">0</div></div>
+    <div class="stat"><div class="l">В очереди</div><div class="v" id="queue">0</div></div>
+    <div class="stat"><div class="l">Репутация</div><div class="v" id="rep2">1</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-p="d">Отделы</button>
+    <button class="tab" data-p="w">Персонал</button>
+    <button class="tab" data-p="u">Улучшения</button>
+    <button class="tab" data-p="p">Престиж</button>
+  </div>
+  <div class="panel on" id="pd"><div class="title">Отделы магазина</div><div class="list" id="dlist"></div></div>
+  <div class="panel" id="pw"><div class="title">Персонал (появляется за прилавком)</div><div class="list" id="wlist"></div></div>
+  <div class="panel" id="pu"><div class="title">Общие улучшения</div><div class="list" id="ulist"></div></div>
+  <div class="panel" id="pp">
+    <div class="title">Престиж</div>
+    <div class="pres-box">Сбрось прогресс и получи <b style="color:#fbbf24">звезду</b>. Каждая звезда даёт <b>+15%</b> ко всему доходу навсегда.<br><br>Звёзд: <b id="stars" style="color:#fbbf24">0</b> · Бонус: <b id="pbon">+0%</b></div>
+    <button class="pres-btn" id="pbtn" disabled>Нужно $2 000 000</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#141428");tg.setBackgroundColor("#0c0c18")}catch(e){}}
+var G={money:0,total:0,served:0,prestige:0,tapPower:1,tapLvl:0,speedLvl:0,marketLvl:0,repLvl:0,cash:{lvl:1,w:1},console:{lvl:0,w:0},pc:{lvl:0,w:0},acc:{lvl:0,w:0},comp:{lvl:0,w:0}};
+var DEPTS=[{id:"cash",name:"Касса",icon:"💳",base:0,income:1.0},{id:"console",name:"Консольные игры",icon:"🕹️",base:50,income:2.2},{id:"pc",name:"ПК-игры",icon:"💻",base:120,income:3.5},{id:"acc",name:"Периферия",icon:"🎧",base:280,income:5.0},{id:"comp",name:"Сборки ПК",icon:"🖥️",base:600,income:8.5}];
+var WORKERS=[{dept:"cash",name:"Кассир",icon:"🧑‍💻",cost:25,bonus:0.8},{dept:"console",name:"Консольный",icon:"🎮",cost:80,bonus:1.5},{dept:"pc",name:"ПК-консультант",icon:"👨‍💼",cost:180,bonus:2.5},{dept:"acc",name:"Продавец периферии",icon:"🎧",cost:350,bonus:3.5},{dept:"comp",name:"Сборщик ПК",icon:"🖥️",cost:700,bonus:6.0}];
+function $(id){return document.getElementById(id)}
+function fmt(n){n=Math.floor(+n||0);if(n<1e3)return""+n;if(n<1e6)return(n/1e3).toFixed(1)+"K";if(n<1e9)return(n/1e6).toFixed(2)+"M";if(n<1e12)return(n/1e9).toFixed(2)+"B";return(n/1e12).toFixed(2)+"T"}
+function mult(){return(1+G.speedLvl*0.07)*(1+G.marketLvl*0.09)*(1+G.repLvl*0.05)*(1+G.prestige*0.15)}
+function deptIncome(d){var dep=G[d.id];if(dep.lvl<1)return 0;return d.income*dep.lvl*(1+dep.w*0.6)*mult()}
+function totalPassive(){var t=0;DEPTS.forEach(function(d){t+=deptIncome(d)});return t}
+function tapVal(){return G.tapPower*(1+G.tapLvl*0.4)*mult()*(1+G.cash.lvl*0.15)}
+function updateStations(){DEPTS.forEach(function(d){var dep=G[d.id];var st=$("st-"+d.id);var lv=$("lv-"+d.id);var sf=$("sf-"+d.id);if(dep.lvl>0){st.classList.add("on");lv.textContent="Ур."+dep.lvl;var icons="";for(var i=0;i<Math.min(dep.w,3);i++)icons+=(d.id==="cash"?"🧑‍💻":d.icon);if(dep.w>3)icons+="+"+(dep.w-3);sf.textContent=icons||""}else{st.classList.remove("on");lv.textContent="Закрыто";sf.textContent=""}});$("rep").textContent=G.repLvl+1;$("rep2").textContent=G.repLvl+1}
+var customers=[];var floor=$("floor");
+var QUEUE_SPOTS={cash:[{x:160,y:175},{x:140,y:175},{x:180,y:175}],console:[{x:30,y:85},{x:45,y:85}],pc:[{x:115,y:85},{x:130,y:85}],acc:[{x:200,y:85},{x:215,y:85}],comp:[{x:300,y:85},{x:315,y:85}]};
+function spawnCustomer(){var maxC=4+G.marketLvl+G.repLvl;if(customers.length>=maxC)return;var open=DEPTS.filter(function(d){return G[d.id].lvl>0});if(!open.length)return;var target=open[Math.floor(Math.random()*open.length)];var el=document.createElement("div");el.className="cust";el.textContent=["🧑","👩","🧒","🧔","👱","👵"][Math.floor(Math.random()*6)];el.style.left="10px";el.style.top="200px";floor.appendChild(el);var spots=QUEUE_SPOTS[target.id]||QUEUE_SPOTS.cash;var spot=spots[Math.floor(Math.random()*spots.length)];customers.push({el:el,dept:target.id,x:10,y:200,tx:spot.x,ty:spot.y,timer:0});$("queue").textContent=customers.length;setTimeout(function(){el.style.left=spot.x+"px";el.style.top=spot.y+"px"},50)}
+function processCustomers(){for(var i=customers.length-1;i>=0;i--){var c=customers[i];c.timer++;if(c.timer>8+Math.random()*6){spawnCoin(c.tx,c.ty);if(c.el.parentNode)c.el.parentNode.removeChild(c.el);customers.splice(i,1);G.served++;$("served").textContent=fmt(G.served);$("queue").textContent=customers.length}}}
+function spawnCoin(x,y){var c=document.createElement("div");c.className="coin";c.textContent="+$";c.style.left=x+"px";c.style.top=y+"px";floor.appendChild(c);setTimeout(function(){if(c.parentNode)c.parentNode.removeChild(c)},1000)}
+setInterval(function(){if(Math.random()<0.4+G.marketLvl*0.04+G.repLvl*0.03)spawnCustomer()},1400);setInterval(processCustomers,900);
+function upd(){$("money").textContent="$"+fmt(G.money);$("income").textContent="+$"+fmt(totalPassive())+"/сек";$("tapInfo").textContent="+$"+fmt(tapVal());$("stars").textContent=G.prestige;$("pbon").textContent="+"+(G.prestige*15)+"%";var can=G.total>=2e6;$("pbtn").disabled=!can;$("pbtn").textContent=can?"Сбросить · +1 звезда":"Нужно $2M (сейчас $"+fmt(G.total)+")";updateStations();drawDepts();drawWorkers();drawUpgrades()}
+function drawDepts(){var box=$("dlist");box.innerHTML="";DEPTS.forEach(function(d){var dep=G[d.id];var isOpen=dep.lvl>0;var cost=isOpen?Math.floor((d.base||30)*0.8*Math.pow(1.55,dep.lvl)+40*dep.lvl):d.base;if(d.id==="cash")cost=Math.floor(30*Math.pow(1.5,dep.lvl));var ok=G.money>=cost;var el=document.createElement("div");el.className="item"+(ok?" ok":"");var action=isOpen?"Улучшить":"Открыть";el.innerHTML='<div class="ic">'+d.icon+'</div><div class="inf"><div class="n">'+d.name+'</div><div class="d">'+(isOpen?"Доход: $"+fmt(deptIncome(d))+"/сек":"Открой отдел")+'</div><div class="lv">'+(isOpen?"Ур."+dep.lvl:"Закрыто")+'</div></div><button class="buy'+(ok?" ok":"")+'" type="button">'+action+' $'+fmt(cost)+'</button>';el.querySelector("button").onclick=function(){if(G.money>=cost){G.money-=cost;if(!isOpen){dep.lvl=1;if(dep.w<1)dep.w=1}else dep.lvl++;G.repLvl=Math.floor((G.console.lvl+G.pc.lvl+G.acc.lvl+G.comp.lvl+G.cash.lvl)/2);upd();save();toast(isOpen?"✓ Улучшено":"✓ Открыт отдел")}};box.appendChild(el)})}
+function drawWorkers(){var box=$("wlist");box.innerHTML="";WORKERS.forEach(function(w){var dep=G[w.dept];if(dep.lvl<1)return;var cost=Math.floor(w.cost*Math.pow(1.48,dep.w));var ok=G.money>=cost;var el=document.createElement("div");el.className="item"+(ok?" ok":"");el.innerHTML='<div class="ic">'+w.icon+'</div><div class="inf"><div class="n">'+w.name+'</div><div class="d">+$'+fmt(w.bonus*mult())+'/сек · появляется в отделе</div><div class="lv">Нанято: '+dep.w+'</div></div><button class="buy'+(ok?" ok":"")+'" type="button">$'+fmt(cost)+'</button>';el.querySelector("button").onclick=function(){if(G.money>=cost){G.money-=cost;dep.w++;upd();save();toast("✓ "+w.name+" на месте!")}};box.appendChild(el)});if(!box.children.length)box.innerHTML='<div style="color:#666;font-size:.8rem;padding:8px">Сначала открой отделы</div>'}
+function drawUpgrades(){var box=$("ulist");box.innerHTML="";var defs=[{n:"Сила обслуживания",i:"👆",d:"Больше денег за тап",cost:function(){return Math.floor(15*Math.pow(1.45,G.tapLvl))},eff:function(){return "Ур."+G.tapLvl},buy:function(){G.tapLvl++;G.tapPower++}},{n:"Скорость работы",i:"⚡",d:"+7% ко всему доходу",cost:function(){return Math.floor(60*Math.pow(1.6,G.speedLvl))},eff:function(){return "Ур."+G.speedLvl+" · +"+(G.speedLvl*7)+"%"},buy:function(){G.speedLvl++}},{n:"Маркетинг",i:"📢",d:"Больше клиентов в магазин",cost:function(){return Math.floor(100*Math.pow(1.7,G.marketLvl))},eff:function(){return "Ур."+G.marketLvl},buy:function(){G.marketLvl++}}];defs.forEach(function(u){var cost=u.cost(),ok=G.money>=cost;var el=document.createElement("div");el.className="item"+(ok?" ok":"");el.innerHTML='<div class="ic">'+u.i+'</div><div class="inf"><div class="n">'+u.n+'</div><div class="d">'+u.d+'</div><div class="lv">'+u.eff()+'</div></div><button class="buy'+(ok?" ok":"")+'" type="button">$'+fmt(cost)+'</button>';el.querySelector("button").onclick=function(){if(G.money>=cost){G.money-=cost;u.buy();upd();save();toast("✓ "+u.n)}};box.appendChild(el)})}
+function doTap(e){if(e)try{e.preventDefault()}catch(err){}var v=tapVal();G.money+=v;G.total+=v;G.served++;upd();save();var x=window.innerWidth/2,y=260;if(e){if(e.clientX){x=e.clientX;y=e.clientY}else if(e.changedTouches&&e.changedTouches[0]){x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY}}var f=document.createElement("div");f.className="float";f.textContent="+$"+fmt(v);f.style.left=(x-16)+"px";f.style.top=(y-8)+"px";document.body.appendChild(f);setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f)},700);if(tg&&tg.HapticFeedback)try{tg.HapticFeedback.impactOccurred("light")}catch(e){}}
+var btn=$("tap");btn.onclick=doTap;btn.ontouchend=function(e){doTap(e)};btn.addEventListener("pointerup",doTap,false);
+$("pbtn").onclick=function(){if(G.total<2e6)return;if(!confirm("Сбросить прогресс и получить 1 звезду (+15% навсегда)?"))return;G.prestige++;G.money=0;G.total=0;G.served=0;G.tapPower=1;G.tapLvl=0;G.speedLvl=0;G.marketLvl=0;G.repLvl=0;G.cash={lvl:1,w:1};G.console={lvl:0,w:0};G.pc={lvl:0,w:0};G.acc={lvl:0,w:0};G.comp={lvl:0,w:0};customers.forEach(function(c){if(c.el.parentNode)c.el.parentNode.removeChild(c.el)});customers=[];upd();save();toast("Престиж! ★"+G.prestige)};
+document.querySelectorAll(".tab").forEach(function(t){t.onclick=function(){document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on")});document.querySelectorAll(".panel").forEach(function(x){x.classList.remove("on")});t.classList.add("on");$("p"+t.dataset.p).classList.add("on")}});
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},1400)}
+function save(){try{localStorage.setItem("idle_gs_v1",JSON.stringify(G))}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem("idle_gs_v1"));if(d){for(var k in d)if(G.hasOwnProperty(k))G[k]=d[k]}}catch(e){}}
+setInterval(function(){var inc=totalPassive()/10;if(inc>0){G.money+=inc;G.total+=inc;$("money").textContent="$"+fmt(G.money);$("income").textContent="+$"+fmt(totalPassive())+"/сек"}},100);
+setInterval(save,4000);load();upd();
+})();
+</script>
+</body>
+</html>
